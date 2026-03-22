@@ -1,0 +1,1972 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineFind - Movie Search</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-bg: #0a0e27;
+      --secondary-bg: #111633;
+      --tertiary-bg: #1a1f3a;
+      --card-bg: #151b2f;
+      --text-primary: #f0f4f8;
+      --text-secondary: #a0aac0;
+      --accent-primary: #6366f1;
+      --accent-secondary: #ec4899;
+      --accent-tertiary: #8b5cf6;
+      --accent-hover: #4f46e5;
+      --border-color: #2d3748;
+      --error-color: #ef4444;
+      --success-color: #10b981;
+      
+      --transition-fast: 0.2s ease;
+      --transition-normal: 0.3s ease;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    body.light-mode {
+      --primary-bg: #fafbfc;
+      --secondary-bg: #f3f4f6;
+      --tertiary-bg: #e5e7eb;
+      --card-bg: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --accent-primary: #6366f1;
+      --accent-secondary: #ec4899;
+      --accent-tertiary: #8b5cf6;
+      --accent-hover: #4f46e5;
+      --border-color: #d1d5db;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    body {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary-bg) 0%, #0f1229 100%);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      transition: background var(--transition-normal), color var(--transition-normal);
+      overflow-x: hidden;
+      background-attachment: fixed;
+    }
+
+    #app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(180deg, rgba(17, 22, 51, 0.8) 0%, rgba(17, 22, 51, 0.4) 100%);
+      backdrop-filter: blur(20px);
+      padding: 1.5rem 1rem;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      animation: slideDown 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .header-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .app-title {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6366f1 0%, #ec4899 50%, #8b5cf6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1px;
+      white-space: nowrap;
+      font-family: 'Poppins', 'Inter', sans-serif;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .theme-toggle, .favorites-btn {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-primary);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-fast);
+      font-size: 1.2rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .theme-toggle:hover, .favorites-btn:hover {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border-color: var(--accent-primary);
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Search Section */
+    .search-section {
+      padding: 3rem 1rem 2rem;
+      background: linear-gradient(180deg, rgba(17, 22, 51, 0.5) 0%, rgba(17, 22, 51, 0) 100%);
+      animation: fadeIn 0.6s ease 0.1s both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .search-section::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .search-container {
+      max-width: 700px;
+      margin: 0 auto;
+      display: flex;
+      gap: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .search-input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 1rem 1.2rem 1rem 3rem;
+      background: linear-gradient(135deg, rgba(21, 27, 47, 0.8) 0%, rgba(21, 27, 47, 0.6) 100%);
+      border: 2px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-primary);
+      border-radius: 14px;
+      font-size: 1rem;
+      transition: all var(--transition-fast);
+      backdrop-filter: blur(10px);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent-primary);
+      pointer-events: none;
+    }
+
+    .search-btn {
+      padding: 1rem 2rem;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border: none;
+      color: white;
+      border-radius: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .search-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+    }
+
+    .search-btn:active {
+      transform: translateY(-1px);
+    }
+
+    .search-btn.loading {
+      opacity: 0.8;
+      cursor: not-allowed;
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 2rem 1rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      overflow-y: auto;
+    }
+
+    /* Loading Spinner */
+    .spinner-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 400px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .spinner {
+      width: 60px;
+      height: 60px;
+      border: 4px solid rgba(99, 102, 241, 0.2);
+      border-top: 4px solid var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 1.2s linear infinite;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Error Message */
+    .error-container {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(236, 72, 153, 0.05) 100%);
+      border: 2px solid rgba(239, 68, 68, 0.3);
+      border-radius: 16px;
+      padding: 2.5rem;
+      text-align: center;
+      animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: 500px;
+      margin: 3rem auto;
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .error-icon {
+      font-size: 3.5rem;
+      margin-bottom: 1rem;
+      color: var(--error-color);
+      animation: bounce 0.6s ease;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .error-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--error-color);
+    }
+
+    .error-message {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .empty-state-icon {
+      font-size: 5rem;
+      margin-bottom: 1.5rem;
+      opacity: 0.7;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+
+    .empty-state-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .empty-state-text {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    /* Results Grid */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 1.5rem;
+      border-bottom: 2px solid rgba(99, 102, 241, 0.1);
+    }
+
+    .results-count {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 2rem;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @media (max-width: 768px) {
+      .results-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 1.5rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .results-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+    }
+
+    /* Movie Card */
+    .movie-card {
+      background: linear-gradient(135deg, rgba(21, 27, 47, 0.6) 0%, rgba(21, 27, 47, 0.3) 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all var(--transition-normal);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      border: 1px solid rgba(99, 102, 241, 0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    .movie-card:hover {
+      transform: translateY(-12px);
+      box-shadow: 0 25px 50px rgba(99, 102, 241, 0.2);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .movie-poster-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2/3;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+    }
+
+    .movie-poster {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform var(--transition-normal);
+    }
+
+    .movie-card:hover .movie-poster {
+      transform: scale(1.08);
+    }
+
+    .no-poster {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      color: white;
+      font-size: 3rem;
+    }
+
+    .poster-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity var(--transition-normal);
+      backdrop-filter: blur(5px);
+    }
+
+    .movie-card:hover .poster-overlay {
+      opacity: 1;
+    }
+
+    .poster-overlay-text {
+      color: white;
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      padding: 0.75rem 1.5rem;
+      border-radius: 25px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .movie-info {
+      padding: 1.2rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .movie-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .movie-year {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .favorite-btn {
+      margin-top: auto;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-secondary);
+      padding: 0.75rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .favorite-btn:hover {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border-color: var(--accent-primary);
+      color: white;
+      transform: scale(1.1);
+    }
+
+    .favorite-btn.active {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    /* Load More Button */
+    .load-more-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 3rem;
+      padding: 1rem;
+    }
+
+    .load-more-btn {
+      padding: 1rem 2.5rem;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border: none;
+      color: white;
+      border-radius: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: 1.05rem;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+    }
+
+    .load-more-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+    }
+
+    .load-more-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal {
+      background: linear-gradient(135deg, var(--card-bg) 0%, rgba(21, 27, 47, 0.8) 100%);
+      border-radius: 20px;
+      max-width: 800px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(40px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 2rem;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+      gap: 1rem;
+    }
+
+    .modal-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .modal-close {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      padding: 0.5rem;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .modal-close:hover {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    .modal-content {
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+    }
+
+    @media (max-width: 600px) {
+      .modal-content {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .modal-poster {
+      width: 100%;
+      height: auto;
+      border-radius: 16px;
+      box-shadow: 0 15px 40px rgba(99, 102, 241, 0.2);
+    }
+
+    .modal-details {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .detail-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .detail-label {
+      font-size: 0.8rem;
+      color: var(--accent-primary);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .detail-value {
+      font-size: 1.05rem;
+      color: var(--text-primary);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .ratings-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .rating-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.05) 100%);
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(99, 102, 241, 0.15);
+    }
+
+    .rating-source {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .rating-value {
+      color: var(--accent-primary);
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+
+    .plot-text {
+      line-height: 1.7;
+      color: var(--text-primary);
+      font-size: 1rem;
+    }
+
+    .modal-footer {
+      padding: 2rem;
+      border-top: 1px solid rgba(99, 102, 241, 0.1);
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .modal-btn {
+      flex: 1;
+      min-width: 150px;
+      padding: 1rem 1.5rem;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .modal-btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      color: white;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+    }
+
+    .modal-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+    }
+
+    .modal-btn-secondary {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      color: var(--text-primary);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+
+    .modal-btn-secondary:hover {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    /* Favorites Page */
+    .favorites-page {
+      animation: fadeIn 0.3s ease;
+    }
+
+    .favorites-header {
+      margin-bottom: 2.5rem;
+    }
+
+    .favorites-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-primary);
+      padding: 0.9rem 1.5rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-weight: 700;
+      margin-top: 1rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .back-btn:hover {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border-color: var(--accent-primary);
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    /* Auth Button */
+    .auth-btn {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-primary);
+      padding: 0.65rem 1.2rem;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: all var(--transition-fast);
+      font-size: 0.95rem;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+    }
+
+    .auth-btn:hover {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border-color: var(--accent-primary);
+      color: white;
+      transform: scale(1.05) translateY(-2px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Login Modal */
+    .login-modal {
+      background: linear-gradient(135deg, var(--card-bg) 0%, rgba(21, 27, 47, 0.8) 100%);
+      border-radius: 20px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      padding: 2.5rem;
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .login-title {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.75rem;
+    }
+
+    .login-subtitle {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-primary);
+    }
+
+    .form-input {
+      padding: 0.9rem 1.2rem;
+      background: linear-gradient(135deg, rgba(21, 27, 47, 0.8) 0%, rgba(21, 27, 47, 0.6) 100%);
+      border: 2px solid rgba(99, 102, 241, 0.2);
+      color: var(--text-primary);
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all var(--transition-fast);
+      backdrop-filter: blur(10px);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .form-input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(99, 102, 241, 0.02) 100%);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .demo-credentials {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .demo-credentials strong {
+      color: var(--success-color);
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .demo-credentials-item {
+      padding: 0.3rem 0;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 1.1rem;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      border: none;
+      color: white;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      font-size: 1rem;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+    }
+
+    .login-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+    }
+
+    .login-btn:active {
+      transform: translateY(-1px);
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .user-email {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .logout-btn {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: var(--error-color);
+      padding: 0.65rem 1.2rem;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: all var(--transition-fast);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .logout-btn:hover {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(239, 68, 68, 0.1) 100%);
+      border-color: rgba(239, 68, 68, 0.4);
+      transform: translateY(-2px);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      header {
+        padding: 1.2rem 1rem;
+      }
+
+      .header-container {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .app-title {
+        font-size: 1.8rem;
+      }
+
+      .search-container {
+        flex-direction: column;
+      }
+
+      .search-input {
+        font-size: 16px;
+      }
+
+      .search-section {
+        padding: 2rem 1rem;
+      }
+
+      main {
+        padding: 1.5rem 1rem;
+      }
+
+      .modal-content {
+        grid-template-columns: 1fr;
+      }
+
+      .modal {
+        max-height: 95vh;
+      }
+
+      .favorites-title {
+        font-size: 2rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .header-left {
+        width: 100%;
+      }
+
+      .app-title {
+        font-size: 1.5rem;
+      }
+
+      .search-container {
+        gap: 0.75rem;
+      }
+
+      .search-btn {
+        padding: 0.9rem 1.2rem;
+      }
+
+      .results-grid {
+        gap: 0.75rem;
+      }
+
+      .movie-info {
+        padding: 1rem;
+      }
+
+      .movie-title {
+        font-size: 0.95rem;
+      }
+
+      .modal-header {
+        padding: 1.5rem;
+      }
+
+      .modal-title {
+        font-size: 1.5rem;
+      }
+
+      .modal-content {
+        padding: 1.5rem;
+        gap: 1.5rem;
+      }
+
+      .modal-footer {
+        padding: 1.5rem;
+        gap: 1rem;
+      }
+
+      .modal-btn {
+        min-width: 120px;
+        padding: 0.8rem 1rem;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="app"><!-- Header -->
+   <header>
+    <div class="header-container">
+     <div class="header-left">
+      <div class="app-title" id="appTitle">
+       CineFind
+      </div>
+     </div>
+     <div class="header-controls"><button class="favorites-btn" id="favoritesBtn" title="View Favorites" style="display: none;"> <i data-lucide="heart" style="width: 20px; height: 20px;"></i> </button> <button class="theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode"> <i data-lucide="moon" style="width: 20px; height: 20px;"></i> </button> <button class="auth-btn" id="authBtn" title="Login"> <i data-lucide="log-in" style="width: 20px; height: 20px;"></i> <span id="authBtnText">Login</span> </button>
+     </div>
+    </div>
+   </header><!-- Main Content -->
+   <main id="mainContent"><!-- Search Section -->
+    <section class="search-section" id="searchSection">
+     <div class="search-container">
+      <div class="search-input-wrapper"><i class="search-icon" data-lucide="search" style="width: 18px; height: 18px;"></i> <input type="text" class="search-input" id="searchInput" placeholder="Search by movie title..." autocomplete="off">
+      </div><button class="search-btn" id="searchBtn"> <i data-lucide="search" style="width: 18px; height: 18px;"></i> <span>Search</span> </button>
+     </div>
+    </section><!-- Results Container -->
+    <div id="resultsContainer"><!-- Empty state shown initially -->
+     <div class="empty-state" id="emptyState">
+      <div class="empty-state-icon">
+       🎬
+      </div>
+      <div class="empty-state-title">
+       Welcome to CineFind
+      </div>
+      <div class="empty-state-text">
+       Search for your favorite movies to get started
+      </div>
+     </div>
+    </div>
+   </main>
+  </div><!-- Modal -->
+  <div id="modalOverlay" class="modal-overlay" style="display: none;">
+   <div class="modal" id="movieModal">
+    <div class="modal-header">
+     <h2 class="modal-title" id="modalTitle">Movie Details</h2><button class="modal-close" id="modalClose"> <i data-lucide="x" style="width: 24px; height: 24px;"></i> </button>
+    </div>
+    <div class="modal-content" id="modalContent"><!-- Dynamic content will be inserted here -->
+    </div>
+    <div class="modal-footer" id="modalFooter"><!-- Dynamic buttons will be inserted here -->
+    </div>
+   </div>
+  </div><!-- Login Modal -->
+  <div id="loginOverlay" class="modal-overlay" style="display: none;">
+   <div class="login-modal" id="loginForm">
+    <div class="login-header">
+     <h2 class="login-title">Welcome Back</h2>
+     <p class="login-subtitle">Sign in to CineFind</p>
+    </div>
+    <div class="demo-credentials"><strong>🎬 Demo Credentials:</strong>
+     <div class="demo-credentials-item">
+      <strong>Email:</strong> demo@example.com
+     </div>
+     <div class="demo-credentials-item">
+      <strong>Password:</strong> password123
+     </div>
+    </div>
+    <form id="loginFormElement" style="display: flex; flex-direction: column; gap: 1.5rem;">
+     <div class="form-group"><label class="form-label" for="emailInput">Email</label> <input type="email" id="emailInput" class="form-input" placeholder="demo@example.com" required>
+     </div>
+     <div class="form-group"><label class="form-label" for="passwordInput">Password</label> <input type="password" id="passwordInput" class="form-input" placeholder="password123" required>
+     </div><button type="submit" class="login-btn"> <i data-lucide="log-in" style="width: 18px; height: 18px;"></i> Sign In </button>
+    </form>
+   </div>
+  </div>
+  <script>
+    // Initialize Element SDK
+    const defaultConfig = {
+      app_title: 'CineFind',
+      search_placeholder: 'Search by movie title...'
+    };
+
+    let config = { ...defaultConfig };
+
+    const elementHandler = {
+      defaultConfig,
+      onConfigChange: async (newConfig) => {
+        config = newConfig;
+        document.getElementById('appTitle').textContent = config.app_title || defaultConfig.app_title;
+        document.getElementById('searchInput').placeholder = config.search_placeholder || defaultConfig.search_placeholder;
+      },
+      mapToCapabilities: () => ({
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      }),
+      mapToEditPanelValues: (conf) => new Map([
+        ['app_title', conf.app_title || defaultConfig.app_title],
+        ['search_placeholder', conf.search_placeholder || defaultConfig.search_placeholder]
+      ])
+    };
+
+    if (window.elementSdk) {
+      window.elementSdk.init(elementHandler);
+    }
+
+    // ============================================
+    // Movie Search Application
+    // ============================================
+
+    const OMDB_API_KEY = '98e3fb1f';
+    const OMDB_BASE_URL = 'https://www.omdbapi.com/';
+
+    // State management
+    let currentPage = 1;
+    let currentSearch = '';
+    let allMovies = [];
+    let favorites = JSON.parse(localStorage.getItem('favoriteMovies')) || [];
+    let isViewingFavorites = false;
+    let isLoading = false;
+    let isAuthenticated = JSON.parse(localStorage.getItem('isAuthenticated')) || false;
+    let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+    // DOM elements
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalClose = document.getElementById('modalClose');
+    const themeToggle = document.getElementById('themeToggle');
+    const favoritesBtn = document.getElementById('favoritesBtn');
+    const authBtn = document.getElementById('authBtn');
+    const loginOverlay = document.getElementById('loginOverlay');
+    const loginFormElement = document.getElementById('loginFormElement');
+    const mainContent = document.getElementById('mainContent');
+    const searchSection = document.getElementById('searchSection');
+
+    // Theme management
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const savedTheme = localStorage.getItem('theme');
+    const isDarkMode = savedTheme ? savedTheme === 'dark' : prefersDark;
+
+    if (!isDarkMode) {
+      document.body.classList.add('light-mode');
+    }
+
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      updateThemeIcon();
+    });
+
+    function updateThemeIcon() {
+      const icon = themeToggle.querySelector('[data-lucide]');
+      const isLight = document.body.classList.contains('light-mode');
+      icon.setAttribute('data-lucide', isLight ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    updateThemeIcon();
+
+    // Authentication functions
+    function updateAuthUI() {
+      const authBtn = document.getElementById('authBtn');
+      const favoritesBtn = document.getElementById('favoritesBtn');
+      
+      if (isAuthenticated && currentUser) {
+        authBtn.innerHTML = `
+          <div class="user-profile">
+            <div class="user-avatar">${currentUser.name.charAt(0).toUpperCase()}</div>
+            <div class="user-info">
+              <div class="user-name">${currentUser.name}</div>
+              <div class="user-email">${currentUser.email}</div>
+            </div>
+          </div>
+        `;
+        authBtn.style.cursor = 'pointer';
+        authBtn.onclick = (e) => {
+          e.stopPropagation();
+          showLogoutMenu();
+        };
+        favoritesBtn.style.display = 'block';
+      } else {
+        authBtn.innerHTML = '<i data-lucide="log-in" style="width: 20px; height: 20px;"></i> <span>Login</span>';
+        authBtn.style.cursor = 'pointer';
+        authBtn.onclick = () => openLoginModal();
+        favoritesBtn.style.display = 'none';
+      }
+      lucide.createIcons();
+    }
+
+    function showLogoutMenu() {
+      const existingMenu = document.querySelector('.logout-menu');
+      if (existingMenu) {
+        existingMenu.remove();
+        return;
+      }
+
+      const menu = document.createElement('div');
+      menu.className = 'logout-menu';
+      menu.style.cssText = `
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        background: linear-gradient(135deg, rgba(21, 27, 47, 0.95) 0%, rgba(21, 27, 47, 0.8) 100%);
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        border-radius: 12px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        z-index: 999;
+      `;
+
+      const content = document.createElement('div');
+      content.style.cssText = 'padding: 1rem;';
+      content.innerHTML = `
+        <div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(99, 102, 241, 0.1); min-width: 200px;">
+          <div style="color: var(--text-primary); font-weight: 700; margin-bottom: 0.3rem;">${currentUser.name}</div>
+          <div style="color: var(--text-secondary); font-size: 0.85rem;">${currentUser.email}</div>
+        </div>
+      `;
+
+      const logoutBtn = document.createElement('button');
+      logoutBtn.className = 'logout-btn';
+      logoutBtn.innerHTML = '<i data-lucide="log-out" style="width: 16px; height: 16px;"></i> Logout';
+      logoutBtn.style.width = '100%';
+      logoutBtn.onclick = logout;
+
+      content.appendChild(logoutBtn);
+      menu.appendChild(content);
+      document.body.appendChild(menu);
+
+      lucide.createIcons();
+
+      document.addEventListener('click', function closeMenu(e) {
+        if (!menu.contains(e.target) && !authBtn.contains(e.target)) {
+          menu.remove();
+          document.removeEventListener('click', closeMenu);
+        }
+      });
+    }
+
+    function openLoginModal() {
+      loginOverlay.style.display = 'flex';
+      setTimeout(() => {
+        document.getElementById('emailInput').focus();
+      }, 100);
+    }
+
+    loginFormElement.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+
+      if (email === 'demo@example.com' && password === 'password123') {
+        isAuthenticated = true;
+        currentUser = {
+          email: email,
+          name: 'Demo User'
+        };
+        localStorage.setItem('isAuthenticated', JSON.stringify(true));
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        loginOverlay.style.display = 'none';
+        loginFormElement.reset();
+        updateAuthUI();
+        
+        resultsContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🎬</div>
+            <div class="empty-state-title">Welcome to CineFind</div>
+            <div class="empty-state-text">Search for your favorite movies to get started</div>
+          </div>
+        `;
+      } else {
+        const existingError = loginFormElement.querySelector('.login-error');
+        if (existingError) existingError.remove();
+        
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'login-error';
+        errorDiv.style.cssText = `
+          background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(236, 72, 153, 0.05) 100%);
+          border: 1px solid rgba(239, 68, 68, 0.3);
+          color: #ef4444;
+          padding: 0.75rem 1rem;
+          border-radius: 8px;
+          font-size: 0.85rem;
+          margin-bottom: 1rem;
+        `;
+        errorDiv.textContent = 'Invalid credentials. Use demo@example.com / password123';
+        loginFormElement.insertBefore(errorDiv, loginFormElement.firstChild);
+        setTimeout(() => {
+          if (errorDiv.parentNode) errorDiv.remove();
+        }, 4000);
+      }
+    });
+
+    function logout() {
+      isAuthenticated = false;
+      currentUser = null;
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('currentUser');
+      isViewingFavorites = false;
+      searchSection.style.display = 'block';
+      
+      resultsContainer.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">🎬</div>
+          <div class="empty-state-title">Welcome to CineFind</div>
+          <div class="empty-state-text">Login to search for your favorite movies</div>
+        </div>
+      `;
+      
+      updateAuthUI();
+      const menu = document.querySelector('.logout-menu');
+      if (menu) menu.remove();
+    }
+
+    loginOverlay.addEventListener('click', (e) => {
+      if (e.target === loginOverlay) {
+        loginOverlay.style.display = 'none';
+        loginFormElement.reset();
+        const error = loginFormElement.querySelector('.login-error');
+        if (error) error.remove();
+      }
+    });
+
+    // Initialize auth UI
+    updateAuthUI();
+
+    // Search functionality
+    searchBtn.addEventListener('click', () => {
+      if (!isAuthenticated) {
+        openLoginModal();
+        return;
+      }
+      const query = searchInput.value.trim();
+      if (query) {
+        currentPage = 1;
+        currentSearch = query;
+        allMovies = [];
+        isViewingFavorites = false;
+        searchMovies(query);
+      }
+    });
+
+    searchInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        searchBtn.click();
+      }
+    });
+
+    async function searchMovies(query) {
+      if (!isAuthenticated) {
+        openLoginModal();
+        return;
+      }
+      if (isLoading) return;
+      isLoading = true;
+      searchBtn.classList.add('loading');
+      searchBtn.disabled = true;
+
+      try {
+        const response = await fetch(
+          `${OMDB_BASE_URL}?apikey=${OMDB_API_KEY}&s=${encodeURIComponent(query)}&type=movie&page=${currentPage}`
+        );
+        const data = await response.json();
+
+        if (data.Response === 'True') {
+          const newMovies = data.Search || [];
+          allMovies = currentPage === 1 ? newMovies : [...allMovies, ...newMovies];
+          renderMovies(allMovies, currentPage === 1);
+          currentPage++;
+        } else {
+          showError(data.Error || 'No movies found');
+        }
+      } catch (error) {
+        showError('Failed to fetch movies. Please try again.');
+        console.error('Search error:', error);
+      } finally {
+        isLoading = false;
+        searchBtn.classList.remove('loading');
+        searchBtn.disabled = false;
+      }
+    }
+
+    function renderMovies(movies, reset = false) {
+      if (reset) {
+        resultsContainer.innerHTML = '';
+      }
+
+      if (movies.length === 0) {
+        resultsContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <div class="empty-state-title">No movies found</div>
+            <div class="empty-state-text">Try searching with different keywords</div>
+          </div>
+        `;
+        return;
+      }
+
+      const grid = reset ? createGrid() : (document.querySelector('.results-grid') || createGrid());
+
+      movies.forEach((movie) => {
+        if (!grid.querySelector(`[data-id="${movie.imdbID}"]`)) {
+          const card = createMovieCard(movie);
+          grid.appendChild(card);
+        }
+      });
+
+      if (!resultsContainer.querySelector('.results-grid')) {
+        resultsContainer.innerHTML = '';
+        resultsContainer.appendChild(grid);
+      }
+
+      // Add load more button if not already present
+      if (!resultsContainer.querySelector('.load-more-container')) {
+        const loadMoreContainer = document.createElement('div');
+        loadMoreContainer.className = 'load-more-container';
+        loadMoreContainer.innerHTML = `
+          <button class="load-more-btn" id="loadMoreBtn">Load More Movies</button>
+        `;
+        resultsContainer.appendChild(loadMoreContainer);
+        document.getElementById('loadMoreBtn').addEventListener('click', () => {
+          searchMovies(currentSearch);
+        });
+      }
+
+      lucide.createIcons();
+    }
+
+    function createGrid() {
+      const header = document.createElement('div');
+      header.className = 'results-header';
+      header.innerHTML = `
+        <div class="results-count">Found ${allMovies.length} movies</div>
+      `;
+
+      const grid = document.createElement('div');
+      grid.className = 'results-grid';
+
+      const container = document.createElement('div');
+      container.appendChild(header);
+      container.appendChild(grid);
+
+      resultsContainer.appendChild(container);
+
+      return grid;
+    }
+
+    function createMovieCard(movie) {
+      const card = document.createElement('div');
+      card.className = 'movie-card';
+      card.dataset.id = movie.imdbID;
+
+      const posterUrl = movie.Poster !== 'N/A' ? movie.Poster : null;
+      const isFavorite = favorites.some(fav => fav.movieId === movie.imdbID);
+
+      card.innerHTML = `
+        <div class="movie-poster-container">
+          ${posterUrl 
+            ? `<img src="${posterUrl}" alt="${movie.Title}" class="movie-poster" loading="lazy">` 
+            : '<div class="no-poster">🎬</div>'
+          }
+          <div class="poster-overlay">
+            <div class="poster-overlay-text">
+              <i data-lucide="info" style="width: 16px; height: 16px;"></i>
+              View Details
+            </div>
+          </div>
+        </div>
+        <div class="movie-info">
+          <div class="movie-title">${movie.Title}</div>
+          <div class="movie-year">${movie.Year}</div>
+          <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-id="${movie.imdbID}" title="Add to favorites">
+            <i data-lucide="heart" style="width: 18px; height: 18px;"></i>
+          </button>
+        </div>
+      `;
+
+      card.addEventListener('click', (e) => {
+        if (!e.target.closest('.favorite-btn')) {
+          showMovieDetails(movie.imdbID);
+        }
+      });
+
+      const favoriteBtn = card.querySelector('.favorite-btn');
+      favoriteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFavorite(movie, favoriteBtn);
+      });
+
+      return card;
+    }
+
+    function toggleFavorite(movie, btn) {
+      const isFavorite = favorites.some(fav => fav.movieId === movie.imdbID);
+
+      if (isFavorite) {
+        favorites = favorites.filter(fav => fav.movieId !== movie.imdbID);
+        btn.classList.remove('active');
+      } else {
+        favorites.push({
+          movieId: movie.imdbID,
+          title: movie.Title,
+          posterUrl: movie.Poster !== 'N/A' ? movie.Poster : null,
+          year: movie.Year
+        });
+        btn.classList.add('active');
+      }
+
+      localStorage.setItem('favoriteMovies', JSON.stringify(favorites));
+    }
+
+    async function showMovieDetails(imdbID) {
+      try {
+        const response = await fetch(
+          `${OMDB_BASE_URL}?apikey=${OMDB_API_KEY}&i=${imdbID}&type=movie`
+        );
+        const movie = await response.json();
+
+        if (movie.Response === 'True') {
+          displayMovieModal(movie);
+        } else {
+          showError('Could not load movie details');
+        }
+      } catch (error) {
+        showError('Failed to load movie details');
+        console.error('Details fetch error:', error);
+      }
+    }
+
+    function displayMovieModal(movie) {
+      const modalContent = document.getElementById('modalContent');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalFooter = document.getElementById('modalFooter');
+      const posterUrl = movie.Poster !== 'N/A' ? movie.Poster : null;
+      const isFavorite = favorites.some(fav => fav.movieId === movie.imdbID);
+
+      modalTitle.textContent = movie.Title;
+
+      const ratingsHTML = movie.Ratings && movie.Ratings.length > 0
+        ? movie.Ratings.map(rating => `
+            <div class="rating-item">
+              <span class="rating-source">${rating.Source}</span>
+              <span class="rating-value">${rating.Value}</span>
+            </div>
+          `).join('')
+        : '<div class="rating-item"><span class="rating-source">No ratings available</span></div>';
+
+      modalContent.innerHTML = `
+        <div>
+          ${posterUrl 
+            ? `<img src="${posterUrl}" alt="${movie.Title}" class="modal-poster" loading="lazy">` 
+            : '<div style="background: linear-gradient(135deg, #334155 0%, #1e293b 100%); height: 400px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 3rem;">🎬</div>'
+          }
+        </div>
+        <div class="modal-details">
+          <div class="detail-group">
+            <span class="detail-label">Year</span>
+            <span class="detail-value">${movie.Year}</span>
+          </div>
+          <div class="detail-group">
+            <span class="detail-label">Genre</span>
+            <span class="detail-value">${movie.Genre}</span>
+          </div>
+          <div class="detail-group">
+            <span class="detail-label">Director</span>
+            <span class="detail-value">${movie.Director}</span>
+          </div>
+          <div class="detail-group">
+            <span class="detail-label">Actors</span>
+            <span class="detail-value">${movie.Actors}</span>
+          </div>
+          <div class="detail-group">
+            <span class="detail-label">Runtime</span>
+            <span class="detail-value">${movie.Runtime}</span>
+          </div>
+          <div class="detail-group">
+            <span class="detail-label">IMDB Rating</span>
+            <span class="detail-value">${movie.imdbRating}/10 (${movie.imdbVotes} votes)</span>
+          </div>
+        </div>
+      `;
+
+      if (movie.Plot && movie.Plot !== 'N/A') {
+        const plotDiv = document.createElement('div');
+        plotDiv.style.gridColumn = 'span 2';
+        plotDiv.className = 'detail-group';
+        plotDiv.innerHTML = `
+          <span class="detail-label">Plot</span>
+          <span class="plot-text">${movie.Plot}</span>
+        `;
+        modalContent.appendChild(plotDiv);
+      }
+
+      if (ratingsHTML) {
+        const ratingsDiv = document.createElement('div');
+        ratingsDiv.style.gridColumn = 'span 2';
+        ratingsDiv.className = 'detail-group';
+        ratingsDiv.innerHTML = `
+          <span class="detail-label">Ratings</span>
+          <div class="ratings-container">
+            ${ratingsHTML}
+          </div>
+        `;
+        modalContent.appendChild(ratingsDiv);
+      }
+
+      modalFooter.innerHTML = `
+        <button class="modal-btn modal-btn-primary" id="addFavBtn">
+          <i data-lucide="heart" style="width: 18px; height: 18px;"></i>
+          ${isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+        </button>
+        <button class="modal-btn modal-btn-secondary" id="closeModalBtn">
+          <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+          Close
+        </button>
+      `;
+
+      document.getElementById('addFavBtn').addEventListener('click', () => {
+        if (isFavorite) {
+          favorites = favorites.filter(fav => fav.movieId !== movie.imdbID);
+        } else {
+          favorites.push({
+            movieId: movie.imdbID,
+            title: movie.Title,
+            posterUrl: movie.Poster !== 'N/A' ? movie.Poster : null,
+            year: movie.Year
+          });
+        }
+        localStorage.setItem('favoriteMovies', JSON.stringify(favorites));
+        updateFavoritesUI();
+        modalOverlay.style.display = 'none';
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', () => {
+        modalOverlay.style.display = 'none';
+      });
+
+      lucide.createIcons();
+      modalOverlay.style.display = 'flex';
+    }
+
+    modalClose.addEventListener('click', () => {
+      modalOverlay.style.display = 'none';
+    });
+
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) {
+        modalOverlay.style.display = 'none';
+      }
+    });
+
+    function showError(message) {
+      resultsContainer.innerHTML = `
+        <div class="error-container">
+          <div class="error-icon">⚠️</div>
+          <div class="error-title">Oops!</div>
+          <div class="error-message">${message}</div>
+        </div>
+      `;
+    }
+
+    // Favorites functionality
+    favoritesBtn.addEventListener('click', () => {
+      if (isViewingFavorites) {
+        isViewingFavorites = false;
+        searchSection.style.display = 'block';
+        resultsContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🎬</div>
+            <div class="empty-state-title">Welcome to CineFind</div>
+            <div class="empty-state-text">Search for your favorite movies to get started</div>
+          </div>
+        `;
+      } else {
+        isViewingFavorites = true;
+        searchSection.style.display = 'none';
+        showFavorites();
+      }
+    });
+
+    function showFavorites() {
+      if (favorites.length === 0) {
+        resultsContainer.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 2rem;">
+            <button class="back-btn" id="backBtnEmpty">
+              <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+              Back to Search
+            </button>
+            <div class="empty-state">
+              <div class="empty-state-icon">💔</div>
+              <div class="empty-state-title">No Favorites Yet</div>
+              <div class="empty-state-text">Start adding movies to your favorites!</div>
+            </div>
+          </div>
+        `;
+        document.getElementById('backBtnEmpty').addEventListener('click', () => {
+          isViewingFavorites = false;
+          searchSection.style.display = 'block';
+          resultsContainer.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">🎬</div>
+              <div class="empty-state-title">Welcome to CineFind</div>
+              <div class="empty-state-text">Search for your favorite movies to get started</div>
+            </div>
+          `;
+        });
+        lucide.createIcons();
+        return;
+      }
+
+      const header = document.createElement('div');
+      header.className = 'results-header';
+      header.style.display = 'flex';
+      header.style.justifyContent = 'space-between';
+      header.style.alignItems = 'center';
+      header.innerHTML = `
+        <div class="results-count">${favorites.length} favorite movie${favorites.length !== 1 ? 's' : ''}</div>
+        <button class="back-btn" id="backBtn" style="margin: 0;">
+          <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+          Back to Search
+        </button>
+      `;
+
+      const grid = document.createElement('div');
+      grid.className = 'results-grid';
+
+      favorites.forEach((movie) => {
+        const card = document.createElement('div');
+        card.className = 'movie-card';
+        card.dataset.id = movie.movieId;
+
+        card.innerHTML = `
+          <div class="movie-poster-container">
+            ${movie.posterUrl 
+              ? `<img src="${movie.posterUrl}" alt="${movie.title}" class="movie-poster" loading="lazy">` 
+              : '<div class="no-poster">🎬</div>'
+            }
+            <div class="poster-overlay">
+              <div class="poster-overlay-text">
+                <i data-lucide="info" style="width: 16px; height: 16px;"></i>
+                View Details
+              </div>
+            </div>
+          </div>
+          <div class="movie-info">
+            <div class="movie-title">${movie.title}</div>
+            <div class="movie-year">${movie.year}</div>
+            <button class="favorite-btn active" data-id="${movie.movieId}" title="Remove from favorites">
+              <i data-lucide="heart" style="width: 18px; height: 18px;"></i>
+            </button>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (!e.target.closest('.favorite-btn')) {
+            showMovieDetails(movie.movieId);
+          }
+        });
+
+        const favoriteBtn = card.querySelector('.favorite-btn');
+        favoriteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          favorites = favorites.filter(fav => fav.movieId !== movie.movieId);
+          localStorage.setItem('favoriteMovies', JSON.stringify(favorites));
+          updateFavoritesUI();
+        });
+
+        grid.appendChild(card);
+      });
+
+      const container = document.createElement('div');
+      container.appendChild(header);
+      container.appendChild(grid);
+
+      resultsContainer.innerHTML = '';
+      resultsContainer.appendChild(container);
+
+      document.getElementById('backBtn').addEventListener('click', () => {
+        isViewingFavorites = false;
+        searchSection.style.display = 'block';
+        resultsContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🎬</div>
+            <div class="empty-state-title">Welcome to CineFind</div>
+            <div class="empty-state-text">Search for your favorite movies to get started</div>
+          </div>
+        `;
+      });
+
+      lucide.createIcons();
+    }
+
+    function updateFavoritesUI() {
+      if (isViewingFavorites) {
+        showFavorites();
+      } else {
+        // Update favorite buttons in current grid
+        favorites.forEach(fav => {
+          const btn = document.querySelector(`[data-id="${fav.movieId}"].favorite-btn`);
+          if (btn) btn.classList.add('active');
+        });
+        
+        // Update cards not in favorites
+        const allCards = document.querySelectorAll('.movie-card[data-id]');
+        allCards.forEach(card => {
+          const id = card.dataset.id;
+          const btn = card.querySelector('.favorite-btn');
+          if (btn) {
+            if (favorites.some(fav => fav.movieId === id)) {
+              btn.classList.add('active');
+            } else {
+              btn.classList.remove('active');
+            }
+          }
+        });
+      }
+    }
+
+    // Initialize icons
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e0655178640c728',t:'MTc3NDE5NDQyMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
